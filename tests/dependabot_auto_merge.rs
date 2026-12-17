@@ -63,7 +63,12 @@ fn untrusted_sonar_analysis_is_visibly_not_applicable() {
         sonar_job.contains("github.event.pull_request.head.repo.full_name == github.repository")
     );
     assert!(sonar_job.contains("Scan and wait for the quality gate"));
-    assert!(sonar_job.contains("SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}"));
+    assert!(sonar_job.contains("id-token: write"));
+    assert!(sonar_job.contains(
+        "uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad"
+    ));
+    assert!(sonar_job.contains("SONAR_TOKEN: ${{ steps.sonar-auth.outputs.sonar-token }}"));
+    assert!(!workflow.contains("secrets.SONAR_TOKEN"));
     assert!(!sonar_job.contains("steps.trust.outputs.trusted"));
 
     let not_applicable_job = section(&workflow, "  sonar-not-applicable:\n", None);
