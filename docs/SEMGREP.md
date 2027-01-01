@@ -40,15 +40,7 @@ semgrep_report="$semgrep_work_dir/semgrep.json"
 semgrep_rules=.semgrep/rules
 trap 'rm -rf "$semgrep_rules" "$semgrep_work_dir"' EXIT
 
-mkdir -p "$semgrep_rules"
-curl --fail --silent --show-error --proto '=https' --tlsv1.2 \
-  --max-time 60 --max-filesize 8388608 \
-  --output "$semgrep_rules/default.yml" \
-  https://semgrep.dev/c/p/default
-curl --fail --silent --show-error --proto '=https' --tlsv1.2 \
-  --max-time 60 --max-filesize 8388608 \
-  --output "$semgrep_rules/security-audit.yml" \
-  https://semgrep.dev/c/p/security-audit
+python3 scripts/semgrep_packs.py download --output-dir "$semgrep_rules"
 python3 scripts/semgrep_packs.py verify \
   --manifest .semgrep/packs.lock.json \
   --input-dir "$semgrep_rules"
@@ -68,6 +60,10 @@ python3 scripts/check_semgrep.py \
   --baseline .semgrep-baseline.json \
   --repository-root .
 ```
+
+The downloader makes up to three attempts per pack for transient network or
+Registry errors, including HTTP 200 responses without a rules header. A valid
+rules document must still match the lock; a mismatch fails immediately.
 
 The exit trap removes the report and gitignored rule cache. Do not copy the
 fetched rule bodies into the repository or another public location.
@@ -94,18 +90,10 @@ To prepare the same update locally:
 
 ```sh
 semgrep_update_dir=$(mktemp -d)
-semgrep_update_rules="$semgrep_update_dir/rules"
+semgrep_update_rules="$semgrep_update_dir/semgrep-rules"
 trap 'rm -rf "$semgrep_update_dir" "${semgrep_rules:-}" "${semgrep_work_dir:-}"' EXIT
 
-mkdir -p "$semgrep_update_rules"
-curl --fail --silent --show-error --proto '=https' --tlsv1.2 \
-  --max-time 60 --max-filesize 8388608 \
-  --output "$semgrep_update_rules/default.yml" \
-  https://semgrep.dev/c/p/default
-curl --fail --silent --show-error --proto '=https' --tlsv1.2 \
-  --max-time 60 --max-filesize 8388608 \
-  --output "$semgrep_update_rules/security-audit.yml" \
-  https://semgrep.dev/c/p/security-audit
+RUNNER_TEMP="$semgrep_update_dir" python3 scripts/semgrep_packs.py download --output-dir "$semgrep_update_rules"
 
 python3 scripts/semgrep_packs.py update \
   --manifest .semgrep/packs.lock.json \
