@@ -195,15 +195,7 @@ fn assert_semgrep_gate_is_fail_closed(workflow: &str) {
         [
             "rules=\".semgrep/rules\"",
             "report=\"$RUNNER_TEMP/semgrep.json\"",
-            "mkdir -p \"$rules\"",
-            "curl --fail --silent --show-error --proto '=https' --tlsv1.2 \\",
-            "--max-time 60 --max-filesize 8388608 \\",
-            "--output \"$rules/default.yml\" \\",
-            "https://semgrep.dev/c/p/default",
-            "curl --fail --silent --show-error --proto '=https' --tlsv1.2 \\",
-            "--max-time 60 --max-filesize 8388608 \\",
-            "--output \"$rules/security-audit.yml\" \\",
-            "https://semgrep.dev/c/p/security-audit",
+            "python3 scripts/semgrep_packs.py download --output-dir \"$rules\"",
             "python3 scripts/semgrep_packs.py verify \\",
             "--manifest .semgrep/packs.lock.json \\",
             "--input-dir \"$rules\"",
@@ -272,13 +264,8 @@ fn assert_semgrep_updater_is_protected(workflow: &str) {
     let download = named_step(workflow, "Download current rule packs");
     assert_unconditional("rule-pack download step", download, "        ");
     for required in [
-        "mkdir -p \"$rules\"",
-        "curl --fail --silent --show-error --proto '=https' --tlsv1.2 \\",
-        "--max-time 60 --max-filesize 8388608 \\",
-        "--output \"$rules/default.yml\" \\",
-        "https://semgrep.dev/c/p/default",
-        "--output \"$rules/security-audit.yml\" \\",
-        "https://semgrep.dev/c/p/security-audit",
+        "rules=\"$RUNNER_TEMP/semgrep-rules\"",
+        "python3 scripts/semgrep_packs.py download --output-dir \"$rules\"",
     ] {
         assert!(
             download.lines().any(|line| line.trim() == required),
@@ -607,11 +594,11 @@ fn semgrep_rule_pack_drift_validator_rejects_unsafe_mutants() {
         ),
         (
             "current packs are not downloaded",
-            updater.replace("https://semgrep.dev/c/p/default", "https://example.com/default"),
+            updater.replace("python3 scripts/semgrep_packs.py download", "echo download"),
         ),
         (
             "download failure is suppressed",
-            updater.replace("https://semgrep.dev/c/p/default", "https://semgrep.dev/c/p/default || true"),
+            updater.replace("--output-dir \"$rules\"", "--output-dir \"$rules\" || true"),
         ),
         (
             "refreshed packs are not verified",
@@ -669,8 +656,7 @@ fn semgrep_update_runbook_is_self_contained_and_explains_check_triggering() {
             "trap 'rm -rf \"$semgrep_update_dir\" ",
             "\"${semgrep_rules:-}\" \"${semgrep_work_dir:-}\"' EXIT",
         ),
-        "--output \"$semgrep_update_rules/default.yml\"",
-        "--output \"$semgrep_update_rules/security-audit.yml\"",
+        "python3 scripts/semgrep_packs.py download --output-dir \"$semgrep_update_rules\"",
         "python3 scripts/semgrep_packs.py update",
         "python3 scripts/semgrep_packs.py verify",
         "semgrep scan \\",
