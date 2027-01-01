@@ -651,7 +651,7 @@ fn semgrep_update_runbook_is_self_contained_and_explains_check_triggering() {
 
     for required in [
         "semgrep_update_dir=$(mktemp -d)",
-        "semgrep_update_rules=\"$semgrep_update_dir/rules\"",
+        "semgrep_update_rules=\"$semgrep_update_dir/semgrep-rules\"",
         concat!(
             "trap 'rm -rf \"$semgrep_update_dir\" ",
             "\"${semgrep_rules:-}\" \"${semgrep_work_dir:-}\"' EXIT",

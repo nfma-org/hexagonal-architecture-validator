@@ -90,10 +90,10 @@ To prepare the same update locally:
 
 ```sh
 semgrep_update_dir=$(mktemp -d)
-semgrep_update_rules="$semgrep_update_dir/rules"
+semgrep_update_rules="$semgrep_update_dir/semgrep-rules"
 trap 'rm -rf "$semgrep_update_dir" "${semgrep_rules:-}" "${semgrep_work_dir:-}"' EXIT
 
-python3 scripts/semgrep_packs.py download --output-dir "$semgrep_update_rules"
+RUNNER_TEMP="$semgrep_update_dir" python3 scripts/semgrep_packs.py download --output-dir "$semgrep_update_rules"
 
 python3 scripts/semgrep_packs.py update \
   --manifest .semgrep/packs.lock.json \
